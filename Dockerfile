@@ -38,11 +38,10 @@ RUN curl -I https://github.com/KorAP/Koral/releases/latest | \
 RUN rm -r Koral-* v*.zip
 RUN mkdir built
 
-# Install Krill
-RUN curl -I https://github.com/KorAP/Krill/releases/latest | \
-      grep location | \
-      perl -e '$|++; <> =~ m/tag\/(v[\d\.]+(?:-release)?)/; print "https://github.com/KorAP/Krill/archive/refs/tags/${1}\.zip\n"' |\
-      wget -i - && \
+# Install Krill in the lowest version allowed by krill.version in pom.xml
+# (not the latest release, which may be a Krill this Kustvakt does not support)
+RUN KRILL_TAG=v$(perl -ne 'print $1 if /<krill.version>[\[(]([^,]+)/' pom.xml) && \
+    wget https://github.com/KorAP/Krill/archive/refs/tags/${KRILL_TAG}.zip && \
     unzip *.zip && \
     cd Krill-* && \
     mvn -Djvm=/opt/java/runtime/bin/java clean install && \
