@@ -1,6 +1,7 @@
 # version 1.4.2
 
 - Use Krill 0.67.1, which reports an index of Krill 1.0 (Lucene 10) with instructions instead of failing searches with a NullPointerException, and opens the index reader only once for concurrent first searches. [AI-assisted]
+- Explain an index of an incompatible Krill version to administrators when Kustvakt starts (whether to upgrade Kustvakt or to rebuild the index, with the command); users get an error asking them to contact the administrators. [AI-assisted]
 - Do not use Krill 1.0 or later, nor its prereleases: depend on Krill [0.67.1,1.0-alpha), and build the Docker image and test in CI with the lowest Krill version allowed by pom.xml (as the release workflow does) instead of the latest Krill release or the default branch of Krill. [AI-assisted]
 
 # version 1.4.1

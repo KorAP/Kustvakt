@@ -9,6 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.logging.log4j.LogManager;
+import org.apache.lucene.index.IndexFormatTooNewException;
 import org.apache.logging.log4j.Logger;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,6 +23,7 @@ import de.ids_mannheim.korap.response.Match;
 import de.ids_mannheim.korap.response.MetaFields;
 import de.ids_mannheim.korap.response.Result;
 import de.ids_mannheim.korap.util.QueryException;
+import de.ids_mannheim.korap.utils.ServiceInfo;
 
 /**
  * The SearchKrill class allows for searching in the
@@ -54,6 +56,11 @@ public class SearchKrill {
                     System.exit(-1);
                 }
                 index = new KrillIndex(Paths.get(path));
+                IOException format = index.getIndexFormatError();
+                if (format != null)
+                    jlog.error(incompatibleIndex(path, format,
+                            ServiceInfo.getInfo().getVersion(),
+                            index.getVersion()));
             };
         }
         catch (IOException e) {
@@ -61,6 +68,41 @@ public class SearchKrill {
         };
     };
     
+    /**
+     * Explain to administrators why the index cannot be used, in
+     * terms of Kustvakt (users get an error asking them to contact
+     * the administrators).
+     */
+    static String incompatibleIndex (String path, IOException format,
+            String kustvaktVersion, String krillVersion) {
+        String self = "Kustvakt " + kustvaktVersion + " (with Krill "
+                + krillVersion + ")";
+        String indexer = "the index with the Krill-Indexer of " + self;
+        String advice = format instanceof IndexFormatTooNewException
+                ? "it was built for a newer Kustvakt than " + self
+                        + ". Upgrade Kustvakt, or rebuild " + indexer + "."
+                : "it was built for an older Kustvakt than " + self
+                        + ". Rebuild " + indexer
+                        + ", or keep using the older Kustvakt.";
+        // The Maven version does not tell which Docker image runs
+        // Kustvakt (e.g. branch images), so the image is a placeholder.
+        // The image runs as kustvakt (UID 999), which cannot write to a
+        // host directory, and Docker would create a missing one as root.
+        return "Kustvakt cannot use the index in " + path + ": " + advice
+                + " (Kustvakt versions with Krill 1.0 or later and earlier"
+                + " versions cannot use each other's indexes.)"
+                + " To rebuild it with Docker, replace '<image>' with the"
+                + " image this Kustvakt runs from, create the new index"
+                + " directory on the host, run the indexer as its owner,"
+                + " and then use the new index directory as the index:"
+                + " mkdir -p '<new index directory>' && docker run --rm"
+                + " --user \"$(id -u):$(id -g)\""
+                + " -v '<directory with .json.gz files>:/in:ro'"
+                + " -v '<new index directory>:/out' '<image>'"
+                + " Krill-Indexer.jar -i /in -o /out";
+    };
+
+
     public KrillIndex getIndex () {
         return index;
     };
