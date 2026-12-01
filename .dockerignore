@@ -6,4 +6,5 @@
 !/Changes*
 !/*.xml
 !/LICENSE
+!/tools/fetch-krill.sh
 !.dockerignore

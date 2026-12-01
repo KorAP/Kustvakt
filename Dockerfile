@@ -42,24 +42,12 @@ RUN mkdir built
 # Gerrit revision and its Maven version for both the server and the indexer.
 ARG KRILL_REVISION
 ARG KRILL_VERSION
-RUN set -eu; \
-    if [ -n "${KRILL_REVISION:-}" ]; then \
-        : "${KRILL_VERSION:?Set KRILL_VERSION to the version of the review revision}"; \
-        mkdir Krill-review; \
-        curl -fsSL "https://korap.ids-mannheim.de/gerrit/plugins/gitiles/KorAP/Krill/+archive/${KRILL_REVISION}.tar.gz" -o /tmp/krill.tar.gz; \
-        tar -xzf /tmp/krill.tar.gz -C Krill-review; \
-        rm /tmp/krill.tar.gz; \
-    else \
-        KRILL_TAG=v$(perl -ne 'print $1 if /<krill.version>[\[(]([^,]+)/' pom.xml); \
-        wget "https://github.com/KorAP/Krill/archive/refs/tags/${KRILL_TAG}.zip"; \
-        unzip "${KRILL_TAG}.zip"; \
-        rm "${KRILL_TAG}.zip"; \
-    fi; \
-    cd Krill-*; \
+RUN sh tools/fetch-krill.sh pom.xml Krill-source && \
+    cd Krill-source && \
     mvn -Djvm=/opt/java/runtime/bin/java clean install && \
     mvn -Dmaven.test.skip=true package && \
     mv target/Krill-Indexer.jar /kustvakt/built/Krill-Indexer.jar
-RUN rm -r Krill-*
+RUN rm -r Krill-source
 
 # Kustvakt
 # --legacy-start

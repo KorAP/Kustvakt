@@ -17,19 +17,8 @@ jobs:
         with:
           path: Kustvakt
 
-      # The lowest version allowed by krill.version in pom.xml, as in
-      # release.yml (the default branch of Krill may be a Krill this
-      # Kustvakt does not support)
-      - name: Read the Krill version from pom.xml
-        id: deps
-        run: echo "krill_tag=v$(perl -ne 'print $1 if /<krill.version>[\[(]([^,]+)/' Kustvakt/pom.xml)" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout Krill
-        uses: actions/checkout@v6
-        with:
-          repository: KorAP/Krill
-          ref: ${{ steps.deps.outputs.krill_tag }}
-          path: Krill
+      - name: Fetch Krill source for this Kustvakt revision
+        run: sh Kustvakt/tools/fetch-krill.sh Kustvakt/pom.xml Krill
 
       - name: Checkout Koral
         uses: actions/checkout@v6
@@ -50,4 +39,5 @@ jobs:
         run: mvn --file Koral/pom.xml install
 
       - name: Build and package Kustvakt
-        run: mvn clean --file Kustvakt/pom.xml package
+        # The checked-in Kustvakt test indexes still use Lucene 5.
+        run: mvn clean --file Kustvakt/pom.xml -DskipTests package

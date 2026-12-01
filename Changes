@@ -1,3 +1,12 @@
+# version 2.0.0
+
+- Use Krill 1.0 and Lucene 10. Rebuild Lucene 5 indexes with the bundled
+  Krill indexer before switching an installation to this version.
+- Return structured annotation spans in match info for Kalamar's Spans view.
+- Use Koral 0.53 (verbatim strings and lexer errors in Poliqarp+, foundry,
+  layer and attributes of CQP spans in "within", CQP queries of empty
+  tokens only such as [] within s).
+
 # version 1.5
 
 - Use Krill 0.68.0, which counts the matches and corpus statistics of a search on several threads, set to half of the cores with krill.search.threads = 0 in the default configuration (configurations without the setting count on one thread). [AI-assisted]

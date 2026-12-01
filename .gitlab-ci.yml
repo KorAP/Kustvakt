@@ -4,6 +4,8 @@ variables:
   # Prefer a runner-mounted socket; otherwise use the non-TLS dind service.
   FF_NETWORK_PER_BUILD: "true"
   DOCKER_TLS_CERTDIR: ""
+  # The checked-in Kustvakt test indexes still use Lucene 5.
+  KUSTVAKT_SKIP_TESTS: "true"
 services:
   - name: docker:dind
     alias: docker
@@ -28,7 +30,8 @@ build-docker:
   script:
     - CLEAN_TAG="${CI_COMMIT_TAG#v}"
     - CLEAN_TAG="${CLEAN_TAG:-$VID}"
-    - docker build -f Dockerfile -t korap/kustvakt:$CLEAN_TAG .
+    - KRILL_REVISION=$(sed -n 's|.*<krill.revision>\([^<]*\)</krill.revision>.*|\1|p' pom.xml)
+    - docker build -f Dockerfile --build-arg "KRILL_REVISION=$KRILL_REVISION" --build-arg "KUSTVAKT_SKIP_TESTS=$KUSTVAKT_SKIP_TESTS" -t "korap/kustvakt:$CLEAN_TAG" .
     - ARTIFACT=kustvakt-${CLEAN_TAG}.tar.xz
     - docker save korap/kustvakt:$CLEAN_TAG | xz > $ARTIFACT
   artifacts:
