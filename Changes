@@ -1,3 +1,8 @@
+# version 1.5
+
+- Use Krill 0.68.0, which counts the matches and corpus statistics of a search on several threads, set to half of the cores with krill.search.threads = 0 in the default configuration (configurations without the setting count on one thread). [AI-assisted]
+- Krill 0.68.0 also fixes the counting of texts with itemsPerResource, and indexes all keywords fields (e.g. dmozDomain) without splitting them at hyphens. Virtual corpora such as dmozDomain = "staat-gesellschaft" only find texts in indexes rebuilt with the Krill-Indexer of this version. [AI-assisted]
+
 # version 1.4.2
 
 - Use Krill 0.67.1, which reports an index of Krill 1.0 (Lucene 10) with instructions instead of failing searches with a NullPointerException, and opens the index reader only once for concurrent first searches. [AI-assisted]
