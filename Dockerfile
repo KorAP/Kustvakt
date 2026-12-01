@@ -38,23 +38,37 @@ RUN curl -I https://github.com/KorAP/Koral/releases/latest | \
 RUN rm -r Koral-* v*.zip
 RUN mkdir built
 
-# Install Krill in the lowest version allowed by krill.version in pom.xml
-# (not the latest release, which may be a Krill this Kustvakt does not support)
-RUN KRILL_TAG=v$(perl -ne 'print $1 if /<krill.version>[\[(]([^,]+)/' pom.xml) && \
-    wget https://github.com/KorAP/Krill/archive/refs/tags/${KRILL_TAG}.zip && \
-    unzip *.zip && \
-    cd Krill-* && \
+# Default to the lowest supported release. A preview image can use a pinned
+# Gerrit revision and its Maven version for both the server and the indexer.
+ARG KRILL_REVISION
+ARG KRILL_VERSION
+RUN set -eu; \
+    if [ -n "${KRILL_REVISION:-}" ]; then \
+        : "${KRILL_VERSION:?Set KRILL_VERSION to the version of the review revision}"; \
+        mkdir Krill-review; \
+        curl -fsSL "https://korap.ids-mannheim.de/gerrit/plugins/gitiles/KorAP/Krill/+archive/${KRILL_REVISION}.tar.gz" -o /tmp/krill.tar.gz; \
+        tar -xzf /tmp/krill.tar.gz -C Krill-review; \
+        rm /tmp/krill.tar.gz; \
+    else \
+        KRILL_TAG=v$(perl -ne 'print $1 if /<krill.version>[\[(]([^,]+)/' pom.xml); \
+        wget "https://github.com/KorAP/Krill/archive/refs/tags/${KRILL_TAG}.zip"; \
+        unzip "${KRILL_TAG}.zip"; \
+        rm "${KRILL_TAG}.zip"; \
+    fi; \
+    cd Krill-*; \
     mvn -Djvm=/opt/java/runtime/bin/java clean install && \
     mvn -Dmaven.test.skip=true package && \
     mv target/Krill-Indexer.jar /kustvakt/built/Krill-Indexer.jar
-RUN rm -r Krill-* v*.zip
+RUN rm -r Krill-*
 
 # Kustvakt
 # --legacy-start
 # RUN mvn clean package -P full && \
 #    find target/Kustvakt-full-*.jar -exec mv {} /kustvakt/built/Kustvakt-full.jar ';'
 # --legacy-end
-RUN mvn -Djvm=/opt/java/runtime/bin/java clean package && \
+ARG KUSTVAKT_SKIP_TESTS=false
+RUN mvn -Djvm=/opt/java/runtime/bin/java ${KRILL_VERSION:+-Dkrill.version="$KRILL_VERSION"} \
+        -DskipTests="$KUSTVAKT_SKIP_TESTS" clean package && \
     find target/Kustvakt-*.jar -exec mv {} /kustvakt/built/Kustvakt.jar ';'
 RUN sed 's!\(krill\.indexDir\s*=\).\+!\1\/kustvakt\/index!' src/main/resources/kustvakt-lite.conf \
     > built/kustvakt-lite.conf
@@ -103,6 +117,8 @@ RUN yum install -y binutils && \
     cp -L "$JAVA_HOME/lib/security/cacerts" /opt/java/runtime/lib/security/cacerts
 
 FROM public.ecr.aws/amazonlinux/amazonlinux:2023-minimal@sha256:c64f3b683d01c1c874831adc6a7b5a2fd6f0f9affd58bc638939a9f46cc03543 AS kustvakt
+ARG KRILL_REVISION
+LABEL org.korap.krill.revision="${KRILL_REVISION}"
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
 COPY --from=java-runtime-glibc /opt/java/runtime /opt/java/openjdk

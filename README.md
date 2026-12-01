@@ -79,6 +79,16 @@ module set. The final image remains glibc-based for compatibility with older
 Docker hosts and SQLite. TLS, LDAP, locale and JVM diagnostic support are
 retained; the compiler and Maven are confined to the build stages.
 
+For a preview image, pass `KRILL_REVISION` with the full commit hash of a
+Krill Gerrit patch set and `KRILL_VERSION` with that revision's Maven
+version. The image builds the server dependency and indexer from the same
+revision. Release builds continue to use the Krill release specified in
+`pom.xml`.
+
+When testing Krill 1.0, use a Lucene 10 index. The checked-in Kustvakt test
+indexes use Lucene 5, so a preview build can pass
+`KUSTVAKT_SKIP_TESTS=true` and be tested separately with a newly built index.
+
 ### Migrating Docker deployments to v1.0 and later
 
 Since v1.0, there is only one Docker image for both versions. The tags `korap/kustvakt:[version]` and `korap/kustvakt:[version]-full` refer to the same image, which runs the **lite** version by default, i.e. without authentication and access policies. The tag `latest-full` is no longer updated and still points to a pre-1.0 full image.
