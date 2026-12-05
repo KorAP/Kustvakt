@@ -8,6 +8,9 @@
   tokens only such as [] within s).
 - Rebuild the sample and wiki test indexes for Lucene 10 with the same
   documents, so the tests run again.
+- Use Krill 1.0.1, which counts the matches and corpus statistics of
+  searches on all cores with krill.search.threads = 0 (the default
+  configuration) or without the setting.
 
 # version 1.5
 

@@ -17,7 +17,7 @@
 		<flyway.version>13.10.3</flyway.version>
 		<jetty.version>12.1.14</jetty.version>
 		<log4j.version>2.26.1</log4j.version>
-		<krill.version>[1.0,2.0-alpha)</krill.version>
+		<krill.version>[1.0.1,2.0-alpha)</krill.version>
 		<koral.version>[0.53,)</koral.version>
 		<!-- Align JBoss Logging with Hibernate Validator 9 requirements -->
 		<jboss.logging.version>3.6.3.Final</jboss.logging.version>
