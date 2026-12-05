@@ -85,9 +85,10 @@ version. The image builds the server dependency and indexer from the same
 revision. Release builds continue to use the Krill release specified in
 `pom.xml`.
 
-When testing Krill 1.0, use a Lucene 10 index. The checked-in Kustvakt test
-indexes use Lucene 5, so a preview build can pass
-`KUSTVAKT_SKIP_TESTS=true` and be tested separately with a newly built index.
+The checked-in test indexes (`sample-index`, `wiki-index`) are Lucene 10
+indexes for Krill 1.x. A preview build against a Krill with another index
+format can pass `KUSTVAKT_SKIP_TESTS=true` and be tested separately with an
+index built by that Krill.
 
 ### Migrating Docker deployments to v1.0 and later
 

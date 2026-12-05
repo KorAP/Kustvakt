@@ -86,7 +86,7 @@ public class LiteSearchControllerTest extends LiteJerseyTest {
         Response response = target().path(API_VERSION).path("").request().get();
         assertEquals(Status.OK.getStatusCode(), response.getStatus());
         String message = response.readEntity(String.class);
-        assertEquals("Wes8Bd4h1OypPqbWF5njeQ==",
+        assertEquals("AwuBPl49KTG2qIgFcWCyvg==",
             response.getHeaders().getFirst("X-Index-Revision"));
         assertEquals(config.getApiWelcomeMessage(), message);
     }

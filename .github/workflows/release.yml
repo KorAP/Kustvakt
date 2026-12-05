@@ -44,8 +44,7 @@ jobs:
         run: mvn -B -f deps/Krill/pom.xml -DskipTests install
 
       - name: Build jar
-        # The checked-in Kustvakt test indexes still use Lucene 5.
-        run: mvn -B -DskipTests package
+        run: mvn -B package
 
       - name: Get version and pre-release status
         id: get_version

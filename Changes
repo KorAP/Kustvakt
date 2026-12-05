@@ -6,6 +6,8 @@
 - Use Koral 0.53 (verbatim strings and lexer errors in Poliqarp+, foundry,
   layer and attributes of CQP spans in "within", CQP queries of empty
   tokens only such as [] within s).
+- Rebuild the sample and wiki test indexes for Lucene 10 with the same
+  documents, so the tests run again.
 
 # version 1.5
 

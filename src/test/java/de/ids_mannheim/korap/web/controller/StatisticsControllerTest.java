@@ -32,7 +32,7 @@ public class StatisticsControllerTest extends OAuth2TestBase {
         Response response = target().path(API_VERSION).path("statistics")
                 .queryParam("cq", corpusQuery).request().get();
         assert Status.OK.getStatusCode() == response.getStatus();
-        assertEquals("Wes8Bd4h1OypPqbWF5njeQ==",
+        assertEquals("AwuBPl49KTG2qIgFcWCyvg==",
             response.getHeaders().getFirst("X-Index-Revision"));
         String ent = response.readEntity(String.class);
         JsonNode node = JsonUtils.readTree(ent);
@@ -186,7 +186,7 @@ public class StatisticsControllerTest extends OAuth2TestBase {
                         + "\"koral:doc\", \"key\": \"availability\", \"match\": "
                         + "\"match:eq\", \"type\": \"type:regex\", \"value\": "
                         + "\"CC.*\"} }"));
-        assertEquals("Wes8Bd4h1OypPqbWF5njeQ==",
+        assertEquals("AwuBPl49KTG2qIgFcWCyvg==",
             response.getHeaders().getFirst("X-Index-Revision"));
         assertEquals(Status.OK.getStatusCode(), response.getStatus());
         String ent = response.readEntity(String.class);
@@ -205,7 +205,7 @@ public class StatisticsControllerTest extends OAuth2TestBase {
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON)
                 .post(Entity.json("{ \"corpus\" : {\"@type\": "
                         + "\"koral:docGroupRef\", \"ref\": \"system-vc\"} }"));
-        assertEquals("Wes8Bd4h1OypPqbWF5njeQ==",
+        assertEquals("AwuBPl49KTG2qIgFcWCyvg==",
             response.getHeaders().getFirst("X-Index-Revision"));
         assertEquals(Status.OK.getStatusCode(), response.getStatus());
         String ent = response.readEntity(String.class);

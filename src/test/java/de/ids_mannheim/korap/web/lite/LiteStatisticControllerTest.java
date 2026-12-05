@@ -26,7 +26,7 @@ public class LiteStatisticControllerTest extends LiteJerseyTest {
                 .queryParam("cq", "textType=Abhandlung & corpusSigle=GOE")
                 .request().method("GET");
         assertEquals(Status.OK.getStatusCode(), response.getStatus());
-        assertEquals("Wes8Bd4h1OypPqbWF5njeQ==",
+        assertEquals("AwuBPl49KTG2qIgFcWCyvg==",
             response.getHeaders().getFirst("X-Index-Revision"));
         String query = response.readEntity(String.class);
         JsonNode node = JsonUtils.readTree(query);
@@ -71,7 +71,7 @@ public class LiteStatisticControllerTest extends LiteJerseyTest {
                         + "\"CC.*\"} }"));
         assertEquals(Status.OK.getStatusCode(), response.getStatus());
         String ent = response.readEntity(String.class);
-        assertEquals("Wes8Bd4h1OypPqbWF5njeQ==",
+        assertEquals("AwuBPl49KTG2qIgFcWCyvg==",
             response.getHeaders().getFirst("X-Index-Revision"));
         JsonNode node = JsonUtils.readTree(ent);
         assertEquals(2, node.at("/documents").asInt());
