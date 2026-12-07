@@ -15,7 +15,7 @@
 		to make sure that jersey uses the correct spring version-->
 		<spring6.version>${spring.version}</spring6.version>
 		<flyway.version>13.10.3</flyway.version>
-		<jetty.version>12.1.14</jetty.version>
+		<jetty.version>12.1.16</jetty.version>
 		<log4j.version>2.26.1</log4j.version>
 		<!-- Krill 1.0 (Lucene 10) needs a Kustvakt for Krill 1.0 and rebuilt indexes;
 		     1.0-alpha also excludes its prereleases (1.0-rc1, 1.0-SNAPSHOT) -->
