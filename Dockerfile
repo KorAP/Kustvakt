@@ -96,7 +96,7 @@ CMD ["sh"]
 
 # Not Alpine: musl >= 1.2.6 breaks SQLite writes under Docker on old
 # hosts like CentOS 7 (pwritev2 gets EPERM instead of ENOSYS)
-FROM amazoncorretto:25.0.5-al2023@sha256:8b82be5adeabd374f5438e90635a120868e07ea8e85be6b691eb1c994d53f1e2 AS java-runtime-glibc
+FROM amazoncorretto:25.0.5-al2023@sha256:ca5000ff757faaa44748b4fa89df65c62b97a1cc0ed98e56b39b6e1eda9d8abe AS java-runtime-glibc
 ARG JAVA_MODULES
 RUN yum install -y binutils && \
     jlink --add-modules "$JAVA_MODULES" --strip-debug --compress=zip-6 \
@@ -104,7 +104,7 @@ RUN yum install -y binutils && \
     rm /opt/java/runtime/lib/security/cacerts && \
     cp -L "$JAVA_HOME/lib/security/cacerts" /opt/java/runtime/lib/security/cacerts
 
-FROM public.ecr.aws/amazonlinux/amazonlinux:2023-minimal@sha256:c64f3b683d01c1c874831adc6a7b5a2fd6f0f9affd58bc638939a9f46cc03543 AS kustvakt
+FROM public.ecr.aws/amazonlinux/amazonlinux:2023-minimal@sha256:2e4204014461fc46abcd28b6d2bf6e90ede7b4bd43b83d4a43b5bf8a55abc2b2 AS kustvakt
 ARG KRILL_REVISION
 LABEL org.korap.krill.revision="${KRILL_REVISION}"
 ENV JAVA_HOME=/opt/java/openjdk

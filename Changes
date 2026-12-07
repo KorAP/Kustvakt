@@ -11,6 +11,8 @@
 - Use Krill 1.0.1, which counts the matches and corpus statistics of
   searches on all cores with krill.search.threads = 0 (the default
   configuration) or without the setting.
+- Build the Docker image on the current Amazon Linux 2023 and Corretto
+  25.0.5 images (operating system updates of 2026-12-04).
 
 # version 1.5
 
