@@ -46,7 +46,11 @@ RUN sh tools/fetch-krill.sh pom.xml Krill-source && \
     cd Krill-source && \
     mvn -Djvm=/opt/java/runtime/bin/java clean install && \
     mvn -Dmaven.test.skip=true package && \
-    mv target/Krill-Indexer.jar /kustvakt/built/Krill-Indexer.jar
+    mv target/Krill-Indexer.jar /kustvakt/built/Krill-Indexer.jar && \
+    mvn -Djvm=/opt/java/runtime/bin/java -f index-upgrade/pom.xml \
+        -Dkrill.version="$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout)" \
+        package && \
+    mv index-upgrade/cli/target/krill-index-upgrade-*-thin.jar /kustvakt/built/krill-index-upgrade.jar
 RUN rm -r Krill-source
 
 # Kustvakt
@@ -126,6 +130,9 @@ COPY --from=builder /kustvakt/built/kustvakt.conf /kustvakt/data/
 COPY --from=builder /kustvakt/built/kustvakt-lite.conf /kustvakt/data/
 COPY --from=builder /kustvakt/built/ldap.* /kustvakt/ldap/
 COPY --from=builder /kustvakt/built/Krill-Indexer.jar /kustvakt/
+# Upgrades indexes of Kustvakt 1.x (Krill 0.x) to this version, with Krill
+# and its dependencies from Krill-Indexer.jar
+COPY --from=builder /kustvakt/built/krill-index-upgrade.jar /kustvakt/
 EXPOSE 8089
 ENTRYPOINT [ "java", "--enable-native-access=ALL-UNNAMED", "-jar"]
 CMD ["Kustvakt.jar"]

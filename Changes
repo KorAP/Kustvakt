@@ -1,3 +1,14 @@
+# version 2.0.1
+
+- Use Krill 1.0.2 and include its index upgrade tool (krill-index-upgrade.jar,
+  2 MB next to Krill-Indexer.jar) in the Docker image, which tells whether an
+  index of Kustvakt 1.x has to be upgraded (check) and upgrades it without its
+  KorAP JSON files (upgrade).
+- Explain how to upgrade an index of Kustvakt 1.x with the index upgrade tool
+  when Kustvakt starts, as the KorAP JSON files of an index are often gone.
+- Build the example index image for KorAP-Docker (korap/example-index) with
+  every release, in the index format of the release.
+
 # version 2.0.0
 
 - Use Krill 1.0 and Lucene 10. Rebuild Lucene 5 indexes with the bundled

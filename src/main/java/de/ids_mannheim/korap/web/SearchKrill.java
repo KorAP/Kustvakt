@@ -78,29 +78,55 @@ public class SearchKrill {
         String self = "Kustvakt " + kustvaktVersion + " (with Krill "
                 + krillVersion + ")";
         String indexer = "the index with the Krill-Indexer of " + self;
-        String advice = format instanceof IndexFormatTooNewException
-                ? "it was built for a newer Kustvakt than " + self
+        String message = "Kustvakt cannot use the index in " + path + ": "
+                + (format instanceof IndexFormatTooNewException ? "it was"
+                        + " built for a newer Kustvakt than " + self
                         + ". Upgrade Kustvakt, or rebuild " + indexer + "."
-                : "it was built for an older Kustvakt than " + self
-                        + ". Rebuild " + indexer
-                        + ", or keep using the older Kustvakt.";
-        // The Maven version does not tell which Docker image runs
-        // Kustvakt (e.g. branch images), so the image is a placeholder.
-        // The image runs as kustvakt (UID 999), which cannot write to a
-        // host directory, and Docker would create a missing one as root.
-        return "Kustvakt cannot use the index in " + path + ": " + advice
+                        : "it was built for an older Kustvakt than " + self
+                                + ". Upgrade the index with the index upgrade"
+                                + " tool of Krill (see " + UPGRADING + "),"
+                                + " rebuild " + indexer + " from its KorAP"
+                                + " JSON files, or keep using the older"
+                                + " Kustvakt.")
                 + " (Kustvakt versions with Krill 1.0 or later and earlier"
                 + " versions cannot use each other's indexes.)"
-                + " To rebuild it with Docker, replace '<image>' with the"
-                + " image this Kustvakt runs from, create the new index"
-                + " directory on the host, run the indexer as its owner,"
-                + " and then use the new index directory as the index:"
-                + " mkdir -p '<new index directory>' && docker run --rm"
-                + " --user \"$(id -u):$(id -g)\""
+                // The Maven version does not tell which Docker image
+                // runs Kustvakt (e.g. branch images), so the image is a
+                // placeholder. The image runs as kustvakt (UID 999),
+                // which cannot write to a host directory, and Docker
+                // would create a missing one as root.
+                + " With Docker, replace '<image>' with the image this"
+                + " Kustvakt runs from and run it as the owner of the index"
+                + " directories.";
+        if (format instanceof IndexFormatTooNewException)
+            return message + " To rebuild the index to <index>-krill-"
+                    + krillVersion + " next to it: mkdir -p '<directory with"
+                    + " the index>/<index>-krill-" + krillVersion + "' &&"
+                    + " docker run --rm --user \"$(id -u):$(id -g)\""
+                    + " -v '<directory with .json.gz files>:/in:ro'"
+                    + " -v '<directory with the index>/<index>-krill-"
+                    + krillVersion + ":/out' '<image>'"
+                    + " Krill-Indexer.jar -i /in -o /out";
+        // Mounting the directory with the index puts the new index and
+        // the exported documents next to the old index on the host
+        return message + " To upgrade the index to <index>-krill-1.0 next"
+                + " to it (this takes about twice its size on disk while it"
+                + " runs, and three hours for an index of 1 billion tokens on"
+                + " 12 cores): docker run --rm --user \"$(id -u):$(id -g)\""
+                + " -v '<directory with the index>:/data' '<image>'"
+                + " krill-index-upgrade.jar upgrade '/data/<index>' -- then"
+                + " use '<directory with the index>/<index>-krill-1.0' as the"
+                + " index. To rebuild the index from its KorAP JSON files"
+                + " instead: mkdir -p '<directory with the index>/<index>"
+                + "-krill-1.0' && docker run --rm --user \"$(id -u):$(id -g)\""
                 + " -v '<directory with .json.gz files>:/in:ro'"
-                + " -v '<new index directory>:/out' '<image>'"
-                + " Krill-Indexer.jar -i /in -o /out";
+                + " -v '<directory with the index>/<index>-krill-1.0:/out'"
+                + " '<image>' Krill-Indexer.jar -i /in -o /out";
     };
+
+
+    static final String UPGRADING = "https://github.com/KorAP/Krill"
+            + "#upgrading-to-krill-10";
 
 
     public KrillIndex getIndex () {

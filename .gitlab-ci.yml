@@ -30,8 +30,10 @@ build-docker:
     - CLEAN_TAG="${CLEAN_TAG:-$VID}"
     - KRILL_REVISION=$(sed -n 's|.*<krill.revision>\([^<]*\)</krill.revision>.*|\1|p' pom.xml)
     - docker build -f Dockerfile --build-arg "KRILL_REVISION=$KRILL_REVISION" -t "korap/kustvakt:$CLEAN_TAG" .
+    # The example index for KorAP-Docker, in the index format of this version
+    - docker build -f Dockerfile --build-arg "KRILL_REVISION=$KRILL_REVISION" --target example-index -t "korap/example-index:$CLEAN_TAG" .
     - ARTIFACT=kustvakt-${CLEAN_TAG}.tar.xz
-    - docker save korap/kustvakt:$CLEAN_TAG | xz > $ARTIFACT
+    - docker save korap/kustvakt:$CLEAN_TAG korap/example-index:$CLEAN_TAG | xz > $ARTIFACT
   artifacts:
     paths:
       - kustvakt-*.tar.xz
@@ -57,6 +59,7 @@ push-dockerhub:
     - ARTIFACT=kustvakt-$CLEAN_TAG.tar.xz
     - xz -d -c "$ARTIFACT" | docker load
     - docker push "korap/kustvakt:$CLEAN_TAG"
+    - docker push "korap/example-index:$CLEAN_TAG"
     - |
       # Only stable numeric versions may move the default image aliases.
       if printf '%s\n' "$CLEAN_TAG" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$'; then

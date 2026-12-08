@@ -90,6 +90,60 @@ indexes for Krill 1.x. A preview build against a Krill with another index
 format can pass `KUSTVAKT_SKIP_TESTS=true` and be tested separately with an
 index built by that Krill.
 
+### Upgrading an index of Kustvakt 1.x to v2.0 and later
+
+Kustvakt 2.0 uses Krill 1.0 (Lucene 10) and cannot use indexes built for
+Kustvakt 1.x (Krill 0.x, Lucene 5). With such an index, searches fail, and
+Kustvakt explains in its log (`data/logs/kustvakt.log`) how to upgrade the
+index.
+
+You do not need the KorAP JSON files the index was built from: the
+[index upgrade tool of Krill](https://github.com/KorAP/Krill#upgrading-to-krill-10)
+converts the index itself. It leaves the old index unchanged, writes the new
+index next to it (`<index>-krill-1.0`) and checks that the new index has
+exactly the same documents. It needs about twice the size of the old index as
+free space (it does not start otherwise) and takes about three hours for an
+index of 1 billion tokens on 12 cores. In the examples, the index is
+`/opt/korap/index`.
+
+#### With Java
+
+All you need is Java 25 or later. Download the tool from the
+[latest Krill release](https://github.com/KorAP/Krill/releases/latest), check
+whether the index has to be upgraded, and upgrade it:
+
+```shell
+curl -LO https://github.com/KorAP/Krill/releases/latest/download/krill-index-upgrade.jar
+java -jar krill-index-upgrade.jar check /opt/korap/index
+java -jar krill-index-upgrade.jar upgrade /opt/korap/index
+```
+
+`check` prints what it found and exits with 0 for an index of Kustvakt 2.x
+(nothing to do) or with 3 for an index of Kustvakt 1.x (upgrade it).
+`upgrade` writes the new index to `/opt/korap/index-krill-1.0`; to write it
+elsewhere, add the new index directory, e.g.
+`java -jar krill-index-upgrade.jar upgrade /opt/korap/index /data/index-new`.
+
+#### With Docker
+
+The tool is also in the Docker image of Kustvakt. Mount the directory that
+*contains* the index, as the new index is written next to it, and run the
+upgrade as the owner of that directory:
+
+```shell
+docker run --rm -v /opt/korap:/data:ro korap/kustvakt:2.0.1 \
+  krill-index-upgrade.jar check /data/index
+docker run --rm --user "$(id -u):$(id -g)" -v /opt/korap:/data korap/kustvakt:2.0.1 \
+  krill-index-upgrade.jar upgrade /data/index
+```
+
+#### After the upgrade
+
+Use `/opt/korap/index-krill-1.0` as the index of Kustvakt 2 (e.g. with
+`krill.indexDir`, or mount it as `/kustvakt/index` in Docker) and start
+Kustvakt 2. Keep the old index until Kustvakt 2 works with the new one, as
+only Kustvakt 1.x can use the old index.
+
 ### Migrating Docker deployments to v1.0 and later
 
 Since v1.0, there is only one Docker image for both versions. The tags `korap/kustvakt:[version]` and `korap/kustvakt:[version]-full` refer to the same image, which runs the **lite** version by default, i.e. without authentication and access policies. The tag `latest-full` is no longer updated and still points to a pre-1.0 full image.
