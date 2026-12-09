@@ -9,13 +9,13 @@
 		<java.version>25</java.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<jersey.version>4.0.3</jersey.version>
-		<hibernate.version>7.4.13.Final</hibernate.version>
-		<spring.version>7.0.9</spring.version>
+		<hibernate.version>7.4.17.Final</hibernate.version>
+		<spring.version>7.1.0</spring.version>
 		<!-- spring6.version is used in jersey and defined here 
 		to make sure that jersey uses the correct spring version-->
 		<spring6.version>${spring.version}</spring6.version>
-		<flyway.version>13.10.3</flyway.version>
-		<jetty.version>12.1.14</jetty.version>
+		<flyway.version>13.13.0</flyway.version>
+		<jetty.version>12.1.16</jetty.version>
 		<log4j.version>2.26.1</log4j.version>
 		<krill.version>[1.0.2,2.0-alpha)</krill.version>
 		<koral.version>[0.53,)</koral.version>
@@ -279,7 +279,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
-				<version>3.6.0</version>
+				<version>3.6.1</version>
 				<configuration>
 					<reuseForks>true</reuseForks>
 					<forkCount>1</forkCount>
@@ -538,7 +538,7 @@
 		<dependency>
 			<groupId>org.xerial</groupId>
 			<artifactId>sqlite-jdbc</artifactId>
-			<version>3.53.4.0</version>
+			<version>3.54.1.0</version>
 		</dependency>
 		
 		
@@ -604,7 +604,7 @@
 		<dependency>
 		    <groupId>org.hibernate.validator</groupId>
 		    <artifactId>hibernate-validator</artifactId>
-		    <version>9.1.5.Final</version>
+		    <version>9.2.0.Final</version>
 		</dependency>
 		<dependency>
 		    <groupId>org.glassfish</groupId>
@@ -640,7 +640,7 @@
 		<dependency>
 			<groupId>joda-time</groupId>
 			<artifactId>joda-time</artifactId>
-			<version>2.15.0</version>
+			<version>2.15.1</version>
 		</dependency>
 		<dependency>
 			<groupId>commons-io</groupId>
@@ -666,7 +666,7 @@
 		<dependency>
 		  <groupId>org.apache.commons</groupId>
 		  <artifactId>commons-lang3</artifactId>
-		  <version>3.21.0</version>
+		  <version>3.22.0</version>
 		</dependency>
 
 		<!-- LDAP -->
@@ -678,14 +678,14 @@
 		<dependency>
 			<groupId>com.unboundid</groupId>
 			<artifactId>unboundid-ldapsdk</artifactId>
-			<version>7.0.5</version>
+			<version>7.0.7</version>
 		</dependency>
 
 		<!-- OAuth -->
 		<dependency>
 			<groupId>com.nimbusds</groupId>
 			<artifactId>oauth2-oidc-sdk</artifactId>
-			<version>11.37.2</version>
+			<version>11.39.1</version>
 		</dependency>
 
 		<!-- Project Lombok -->
@@ -699,7 +699,7 @@
 		<dependency>
 			<groupId>org.mock-server</groupId>
 			<artifactId>mockserver-netty</artifactId>
-			<version>9.0.0</version>
+			<version>9.4.1</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
