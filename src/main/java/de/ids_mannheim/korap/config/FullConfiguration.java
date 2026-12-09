@@ -212,6 +212,10 @@ public class FullConfiguration extends KustvaktConfiguration {
         return ldapConfig;
     }
 
+    public void setLdapConfig (String ldapConfig) {
+        this.ldapConfig = ldapConfig;
+    }
+
     public Pattern getPublicLicensePattern () {
         return publicLicensePattern;
     }

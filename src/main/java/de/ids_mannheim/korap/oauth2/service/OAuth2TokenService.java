@@ -25,10 +25,8 @@ import com.nimbusds.oauth2.sdk.Scope;
 import com.nimbusds.oauth2.sdk.TokenRequest;
 import com.nimbusds.oauth2.sdk.token.BearerAccessToken;
 import com.nimbusds.oauth2.sdk.token.Tokens;
-import com.unboundid.ldap.sdk.LDAPException;
 
 import de.ids_mannheim.korap.authentication.AuthenticationManager;
-import de.ids_mannheim.korap.authentication.LdapAuth3;
 import de.ids_mannheim.korap.config.Attributes;
 import de.ids_mannheim.korap.config.FullConfiguration;
 import de.ids_mannheim.korap.constant.AuthenticationMethod;
@@ -44,6 +42,7 @@ import de.ids_mannheim.korap.oauth2.entity.AccessToken;
 import de.ids_mannheim.korap.oauth2.entity.Authorization;
 import de.ids_mannheim.korap.oauth2.entity.OAuth2Client;
 import de.ids_mannheim.korap.oauth2.entity.RefreshToken;
+import de.ids_mannheim.korap.user.User;
 import jakarta.persistence.NoResultException;
 
 /**
@@ -115,6 +114,12 @@ public class OAuth2TokenService {
 
     public ZonedDateTime authenticateUser (String username, String password,
             Set<String> scopes) throws KustvaktException {
+        authenticate(username, password, scopes);
+        return ZonedDateTime.now(ZoneId.of(Attributes.DEFAULT_TIME_ZONE));
+    }
+
+    private User authenticate (String username, String password,
+            Set<String> scopes) throws KustvaktException {
         if (username == null || username.isEmpty()) {
             throw new KustvaktException(StatusCodes.MISSING_PARAMETER,
                     "username is missing.", OAuth2Error.INVALID_REQUEST);
@@ -128,13 +133,9 @@ public class OAuth2TokenService {
         if (scopes != null && !scopes.isEmpty()) {
             attributes.put(Attributes.SCOPE, scopes);
         }
-        authenticationManager.authenticate(
+        return authenticationManager.authenticate(
                 config.getOAuth2passwordAuthentication(), username, password,
                 attributes);
-
-        ZonedDateTime authenticationTime = ZonedDateTime
-                .now(ZoneId.of(Attributes.DEFAULT_TIME_ZONE));
-        return authenticationTime;
     }
 
     public AccessTokenResponse requestAccessToken (TokenRequest tokenRequest,
@@ -339,23 +340,18 @@ public class OAuth2TokenService {
             // scopes = config.getDefaultAccessScopes();
         }
 
-        ZonedDateTime authenticationTime = authenticateUser(username, password,
-                scopes);
+        User user = authenticate(username, password, scopes);
+        ZonedDateTime authenticationTime = ZonedDateTime
+                .now(ZoneId.of(Attributes.DEFAULT_TIME_ZONE));
 
         Set<AccessScope> accessScopes = scopeService
                 .convertToAccessScope(scopes);
 
         if (config.getOAuth2passwordAuthentication()
                 .equals(AuthenticationMethod.LDAP)) {
-            try {
-                //username = LdapAuth3.getEmail(username, config.getLdapConfig());
-                username = LdapAuth3.getUsername(username,
-                        config.getLdapConfig());
-            }
-            catch (LDAPException e) {
-                throw new KustvaktException(StatusCodes.LDAP_BASE_ERRCODE,
-                        e.getExceptionMessage());
-            }
+            // the user name of the authenticated LDAP entry; searching for
+            // the login again could yield another entry matching the login
+            username = user.getUsername();
         }
 
         return createsAccessTokenResponse(scopes, accessScopes, clientId,

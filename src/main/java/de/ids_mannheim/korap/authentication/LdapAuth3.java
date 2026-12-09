@@ -9,6 +9,7 @@ import java.security.GeneralSecurityException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -42,6 +43,9 @@ import de.ids_mannheim.korap.server.EmbeddedLdapServer;
  * @author bodmer, margaretha, kupietz
  */
 public class LdapAuth3 {
+
+    private static final String IDS_C2_PROFILE_ATTRIBUTE = "idsC2Profile";
+    private static final String UID_ATTRIBUTE = "uid";
 
 	// return codes:
     public static final int LDAP_AUTH_ROK 		= 0;
@@ -127,7 +131,24 @@ public class LdapAuth3 {
     
     public static int login (String login, String password,
             String ldapConfigFilename) throws LDAPException {
-    	
+        return authenticate(login, password, ldapConfigFilename)
+                .getErrorCode();
+    }
+
+    /**
+     * Authenticates a user like {@link #login}, but also returns the
+     * authenticated entry, so that the user name can be taken from it (see
+     * {@link #getUsername(SearchResultEntry)}) instead of searching for the
+     * login once more, which may match other entries as well.
+     *
+     * @return the error code and, if it is {@link #LDAP_AUTH_ROK}, a
+     *         {@link SearchResult} whose first entry is the authenticated
+     *         one
+     */
+    @NotNull
+    public static LdapAuth3Result authenticate (String login, String password,
+            String ldapConfigFilename) throws LDAPException {
+
         LDAPConfig ldapConfig = new LDAPConfig(ldapConfigFilename);
 
         // the filter needs the encoded password, binding the original one
@@ -156,10 +177,10 @@ public class LdapAuth3 {
             jlog.debug("Searching for '{}': ErrorCode={}, EntryCount={}, no entry found!\n", 
             		login, ldapAuth3Result.getErrorCode(), srchRes != null ? srchRes.getEntryCount() : 0);
             
-            return ldapAuth3Result.getErrorCode();
+            return new LdapAuth3Result(null, ldapAuth3Result.getErrorCode());
         }
 
-        return LDAP_AUTH_ROK;
+        return ldapAuth3Result;
     }
 
     @NotNull
@@ -317,81 +338,125 @@ public class LdapAuth3 {
                 ldapTerminate(lc);
                 return new LdapAuth3Result(null, LDAP_AUTH_RUNKNOWN);
             }
-            String matchedDN = srchRes.getSearchEntries().get(0).getDN();
-            if (DEBUGLOG)
-                System.out.printf("Requested bind for found user %s' failed.\n",
-                        matchedDN);
-            try {
-                // bind to server:
-                if (DEBUGLOG)
-                    System.out.printf("Binding with '%s' ...\n", matchedDN);
-                BindResult bindResult = lc.bind(matchedDN, bindPassword);
-                if (DEBUGLOG)
-                    System.out.print("Binding: OK.\n");
-                if (!bindResult.getResultCode().equals(ResultCode.SUCCESS)) {
-                    ldapTerminate(lc);
-                    return new LdapAuth3Result(null, LDAP_AUTH_RUNKNOWN);
+            // A login may match several entries, e.g. the uid or mail of one
+            // person is the idsC2Profile of another account. Formerly the
+            // password in the search filter selected the right one, so try
+            // to bind with each entry until one succeeds.
+            int errorCode = LDAP_AUTH_RUNKNOWN;
+            LDAPException bindException = null;
+            for (SearchResultEntry entry : srchRes.getSearchEntries()) {
+                String matchedDN = entry.getDN();
+                try {
+                    if (DEBUGLOG)
+                        System.out.printf("Binding with '%s' ...\n", matchedDN);
+                    BindResult bindResult = lc.bind(matchedDN, bindPassword);
+                    if (!bindResult.getResultCode().equals(ResultCode.SUCCESS)) {
+                        continue;
+                    }
                 }
-                // apply the extra filters with the rights of the search user,
-                // the found user may not be allowed to read the attributes
-                lc.bind(ldapConfig.sLoginDN, ldapConfig.sPwd);
-            }
-            catch (LDAPException e) {
+                catch (LDAPException e) {
+                    if (isTimeout(e)) {
+                        jlog.error("login user '{}': binding with DN failed: {}. ", login, e.toString());
+                        ldapTerminate(lc);
+                        return new LdapAuth3Result(null, LDAP_AUTH_RTIMEOUT);
+                    }
+                    bindException = e;
+                    continue;
+                }
 
-                jlog.error("login user '{}': binding with DN failed: {}. ", login, e.toString());
-                ldapTerminate(lc);
-                return new LdapAuth3Result(null, isTimeout(e) ? LDAP_AUTH_RTIMEOUT : LDAP_AUTH_RUNKNOWN);
+                try {
+                    // apply the extra filters to the bound entry with the
+                    // rights of the search user, the found user may not be
+                    // allowed to read the attributes
+                    lc.bind(ldapConfig.sLoginDN, ldapConfig.sPwd);
+                    int entryCode = applyExtraFilters
+                            ? checkExtraFilters(login, matchedDN, ldapConfig, lc)
+                            : LDAP_AUTH_ROK;
+                    if (entryCode == LDAP_AUTH_ROK) {
+                        ldapTerminate(lc);
+                        return new LdapAuth3Result(singleEntryResult(entry),
+                                LDAP_AUTH_ROK);
+                    }
+                    // keep the reason of the first entry with a matching password
+                    if (errorCode == LDAP_AUTH_RUNKNOWN) {
+                        errorCode = entryCode;
+                    }
+                }
+                catch (LDAPException e) {
+                    jlog.error("login user '{}': rebinding as search user failed: {}.", login, e.toString());
+                    ldapTerminate(lc);
+                    return new LdapAuth3Result(null, isTimeout(e) ? LDAP_AUTH_RTIMEOUT : LDAP_AUTH_RINTERR);
+                }
             }
+
+            if (errorCode == LDAP_AUTH_RUNKNOWN) {
+                jlog.error("login user '{}': binding with DN failed for all {} entries: {}. ",
+                        login, srchRes.getEntryCount(),
+                        bindException != null ? bindException.toString() : "no success");
+            }
+            ldapTerminate(lc);
+            return new LdapAuth3Result(null, errorCode);
         }
 
         if (applyExtraFilters) {
-            if (ldapConfig.authFilter != null
-                    && !ldapConfig.authFilter.isEmpty()) {
-                srchRes = applyAdditionalFilter(login, ldapConfig,
-                        ldapConfig.authFilter, searchFilterInstance, lc);
-                if (srchRes == null || srchRes.getEntryCount() == 0) {
-                    ldapTerminate(lc);
-                    return new LdapAuth3Result(null, LDAP_AUTH_RNOTREG);
+            // the password in the search filter selected the entries, check
+            // the extra filters for each of them, as in the bind case above
+            int errorCode = LDAP_AUTH_RUNKNOWN;
+            try {
+                for (SearchResultEntry entry : srchRes.getSearchEntries()) {
+                    int entryCode = checkExtraFilters(login, entry.getDN(),
+                            ldapConfig, lc);
+                    if (entryCode == LDAP_AUTH_ROK) {
+                        ldapTerminate(lc);
+                        return new LdapAuth3Result(singleEntryResult(entry),
+                                LDAP_AUTH_ROK);
+                    }
+                    if (errorCode == LDAP_AUTH_RUNKNOWN) {
+                        errorCode = entryCode;
+                    }
                 }
             }
-
-            if (ldapConfig.userNotBlockedFilter != null
-                    && !ldapConfig.userNotBlockedFilter.isEmpty()) {
-                srchRes = applyAdditionalFilter(login, ldapConfig,
-                        ldapConfig.userNotBlockedFilter, searchFilterInstance,
-                        lc);
-                if (srchRes == null || srchRes.getEntryCount() == 0) {
-                    ldapTerminate(lc);
-                    return new LdapAuth3Result(null, LDAP_AUTH_RLOCKED);
-                }
+            catch (LDAPException e) {
+                jlog.error("login user '{}': checking the extra filters failed: {}.", login, e.toString());
+                ldapTerminate(lc);
+                return new LdapAuth3Result(null, isTimeout(e) ? LDAP_AUTH_RTIMEOUT : LDAP_AUTH_RINTERR);
             }
+            ldapTerminate(lc);
+            return new LdapAuth3Result(null, errorCode);
         }
 
         ldapTerminate(lc);
         return new LdapAuth3Result(srchRes, LDAP_AUTH_ROK);
     }
 
-    private static SearchResult applyAdditionalFilter (String login,
-            LDAPConfig ldapConfig, String searchFilterInstance,
-            String extraFilter, LDAPConnection lc) {
-        SearchResult srchRes;
-        srchRes = null;
-        try {
-            String combindedFilterInstance = "(&" + searchFilterInstance
-                    + extraFilter + ")";
-            if (DEBUGLOG)
-                System.out.printf("Searching with additional Filter: '%s'.\n",
-                        extraFilter);
-            srchRes = lc.search(ldapConfig.searchBase, SearchScope.SUB,
-                    combindedFilterInstance);
-            if (DEBUGLOG)
-                System.out.printf("Found '%s': %d entries.\n", login,
-                        srchRes.getEntryCount());
+    private static SearchResult singleEntryResult (SearchResultEntry entry) {
+        return new SearchResult(-1, ResultCode.SUCCESS, null, null, null,
+                List.of(entry), List.of(), 1, 0, null);
+    }
+
+    // checks authFilter and userNotBlockedFilter for a single entry
+    private static int checkExtraFilters (String login, String dn,
+            LDAPConfig ldapConfig, LDAPConnection lc) throws LDAPException {
+        if (!entryMatches(login, dn, ldapConfig.authFilter, lc)) {
+            return LDAP_AUTH_RNOTREG;
         }
-        catch (LDAPSearchException e) {
-            jlog.error("Error: Search for User failed: '%s'!\n", e);
+        if (!entryMatches(login, dn, ldapConfig.userNotBlockedFilter, lc)) {
+            return LDAP_AUTH_RLOCKED;
         }
-        return srchRes;
+        return LDAP_AUTH_ROK;
+    }
+
+    private static boolean entryMatches (String login, String dn,
+            String filter, LDAPConnection lc) throws LDAPException {
+        if (filter == null || filter.isEmpty()) {
+            return true;
+        }
+        if (lc.search(dn, SearchScope.BASE, filter).getEntryCount() > 0) {
+            return true;
+        }
+        jlog.debug("login user '{}': entry '{}' does not match '{}'.", login,
+                dn, filter);
+        return false;
     }
 
     public static String getEmail (String sUserDN, String ldapConfigFilename)
@@ -420,8 +485,6 @@ public class LdapAuth3 {
             throws LDAPException {
         String sUserPwd = "*";
         LDAPConfig ldapConfig = new LDAPConfig(ldapConfigFilename);
-        final String idsC2Attribute = "idsC2Profile";
-        final String uidAttribute = "uid";
 
         SearchResult searchResult = search(sUserDN, sUserPwd, ldapConfig, false,
                 false).getSearchResultValue();
@@ -432,11 +495,20 @@ public class LdapAuth3 {
 
         String username = null;
         for (SearchResultEntry entry : searchResult.getSearchEntries()) {
-            username = entry.getAttributeValue(idsC2Attribute);
-            if (username == null) {
-                username = entry.getAttributeValue(uidAttribute);
-                jlog.warn("idsC2Profile not found for uid: " + username);
-            }
+            username = getUsername(entry);
+        }
+        return username;
+    }
+
+    /**
+     * @return the KorAP user name of an entry: its idsC2Profile or, if it
+     *         has none, its uid
+     */
+    public static String getUsername (SearchResultEntry entry) {
+        String username = entry.getAttributeValue(IDS_C2_PROFILE_ATTRIBUTE);
+        if (username == null) {
+            username = entry.getAttributeValue(UID_ATTRIBUTE);
+            jlog.warn("idsC2Profile not found for uid: " + username);
         }
         return username;
     }

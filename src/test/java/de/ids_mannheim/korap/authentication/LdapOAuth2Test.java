@@ -1,6 +1,7 @@
 package de.ids_mannheim.korap.authentication;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.net.URI;
 import java.security.GeneralSecurityException;
@@ -87,6 +88,51 @@ public class LdapOAuth2Test extends OAuth2TestBase {
         assertEquals(2023, node.at("/errors/0/0").asInt());
         assertEquals("LDAP Authentication failed due to unknown user or password!",
             node.at("/errors/0/1").asText());
+    }
+
+    @Test
+    public void testUsernameOfAuthenticatedEntry () throws KustvaktException {
+        // "dupuser" and "dupuser@example.org" match two entries with
+        // different passwords, the token must belong to the entry whose
+        // password was given
+        String ldapConfig = config.getLdapConfig();
+        config.setLdapConfig(LdapAuth3Test.TEST_LDAP_BIND_CONF);
+        try {
+            assertTokenUser("dupuser", "staffPassword", "dupuser");
+            assertTokenUser("dupuser", "externalPassword", "dupuser-r001");
+            assertTokenUser("dupuser@example.org", "staffPassword",
+                    "dupuser");
+            assertTokenUser("dupuser@example.org", "externalPassword",
+                    "dupuser-r001");
+        }
+        finally {
+            config.setLdapConfig(ldapConfig);
+        }
+    }
+
+    @Test
+    public void testRejectEntryWithoutUsername () throws KustvaktException {
+        // the entry has neither idsC2Profile nor uid, the login must not be
+        // taken as the user name instead
+        Response response = requestTokenWithPassword(superClientId,
+                clientSecret, "nouid@example.org", "nouidPassword");
+        assertNotEquals(Status.OK.getStatusCode(), response.getStatus());
+        JsonNode node = JsonUtils.readTree(response.readEntity(String.class));
+        assertEquals(2022, node.at("/errors/0/0").asInt());
+    }
+
+    private void assertTokenUser (String login, String password,
+            String expectedUser) throws KustvaktException {
+        Response response = requestTokenWithPassword(superClientId,
+                clientSecret, login, password);
+        JsonNode node = JsonUtils.readTree(response.readEntity(String.class));
+        assertEquals(Status.OK.getStatusCode(), response.getStatus());
+        AccessToken accessToken = accessDao
+                .retrieveAccessToken(node.at("/access_token").asText());
+        assertEquals(expectedUser, accessToken.getUserId());
+        RefreshToken refreshToken = refreshDao
+                .retrieveRefreshToken(node.at("/refresh_token").asText());
+        assertEquals(expectedUser, refreshToken.getUserId());
     }
 
     @Test

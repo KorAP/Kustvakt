@@ -18,6 +18,7 @@ import java.security.GeneralSecurityException;
 
 import static de.ids_mannheim.korap.authentication.LdapAuth3.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class LdapAuth3Test {
@@ -241,6 +242,46 @@ public class LdapAuth3Test {
     public void bindWithEmptyPasswordFails () throws LDAPException {
         assertEquals(LDAP_AUTH_RUNKNOWN,
                 LdapAuth3.login("test", "", TEST_LDAP_BIND_CONF));
+    }
+
+    @Test
+    public void bindTriesAllMatchingEntries () throws LDAPException {
+        // "dupuser" is the uid of one entry and the extraProfile of another,
+        // both have the same mail
+        assertEquals(LDAP_AUTH_ROK, LdapAuth3.login("dupuser", "staffPassword",
+                TEST_LDAP_BIND_CONF));
+        assertEquals(LDAP_AUTH_ROK, LdapAuth3.login("dupuser",
+                "externalPassword", TEST_LDAP_BIND_CONF));
+        assertEquals(LDAP_AUTH_ROK, LdapAuth3.login("dupuser@example.org",
+                "staffPassword", TEST_LDAP_BIND_CONF));
+        assertEquals(LDAP_AUTH_ROK, LdapAuth3.login("dupuser@example.org",
+                "externalPassword", TEST_LDAP_BIND_CONF));
+        assertEquals(LDAP_AUTH_RUNKNOWN, LdapAuth3.login("dupuser",
+                "wrongPassword", TEST_LDAP_BIND_CONF));
+    }
+
+    @Test
+    public void bindAppliesExtraFiltersToBoundEntry () throws LDAPException {
+        // the password matches an unregistered and a registered entry
+        assertEquals(LDAP_AUTH_ROK, LdapAuth3.login("dupnotreg",
+                "samePassword", TEST_LDAP_BIND_CONF));
+        // the password only matches the blocked entry, the other one is not
+        // blocked but must not make the login succeed
+        assertEquals(LDAP_AUTH_RLOCKED, LdapAuth3.login("dupblocked",
+                "blockedPassword", TEST_LDAP_BIND_CONF));
+        assertEquals(LDAP_AUTH_ROK, LdapAuth3.login("dupblocked",
+                "otherPassword", TEST_LDAP_BIND_CONF));
+    }
+
+    @Test
+    public void extraFiltersMustMatchTheSameEntry () throws LDAPException {
+        // one entry is registered, the other one is not blocked, but neither
+        // is both; with the password in the search filter as well as binding
+        for (String conf : new String[] { TEST_LDAP_CONF,
+                TEST_LDAP_BIND_CONF }) {
+            assertNotEquals(LDAP_AUTH_ROK,
+                    LdapAuth3.login("dupmixed", "mixedPassword", conf), conf);
+        }
     }
 
     @Test

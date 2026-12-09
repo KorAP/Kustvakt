@@ -1,3 +1,15 @@
+# version 2.0.2
+
+- LDAP bind authentication: when a login matches several entries (e.g. the
+  uid and mail of a staff account are the idsC2Profile and mail of an older
+  external account), try to bind with each of them instead of only the first
+  one, and check authFilter and userNotBlockedFilter for the bound entry
+  instead of for all matching entries. Take the user name of the access token
+  from the authenticated entry instead of searching for the login again, and
+  reject the login if that entry has neither idsC2Profile nor uid. With the
+  password in the search filter, check the extra filters for each entry as
+  well.
+
 # version 2.0.1
 
 - Use Krill 1.0.2 and include its index upgrade tool (krill-index-upgrade.jar,

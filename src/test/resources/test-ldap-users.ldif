@@ -81,3 +81,63 @@ userPassword:: w6QoYiljXGQq
 registered: TRUE
 extraProfile: specialcharsProfile
 uid: specialchars
+
+# a login matching several entries: the uid and mail of the staff account
+# are the extraProfile and mail of an older external account
+dn: uid=dupuser,ou=people,dc=example,dc=com
+mail: dupuser@example.org
+userPassword: staffPassword
+registered: TRUE
+uid: dupuser
+
+dn: uid=dupuser-r001,ou=people,dc=example,dc=com
+mail: dupuser@example.org
+userPassword: externalPassword
+registered: TRUE
+extraProfile: dupuser
+uid: dupuser-r001
+
+# same password in an unregistered and a registered entry
+dn: uid=dupnotreg,ou=people,dc=example,dc=com
+userPassword: samePassword
+registered: FALSE
+uid: dupnotreg
+
+dn: uid=dupnotreg-r001,ou=people,dc=example,dc=com
+userPassword: samePassword
+registered: TRUE
+extraProfile: dupnotreg
+uid: dupnotreg-r001
+
+# several entries, the one with the password is blocked
+dn: uid=dupblocked,ou=people,dc=example,dc=com
+userPassword: blockedPassword
+registered: TRUE
+userStatus: 2
+uid: dupblocked
+
+dn: uid=dupblocked-r001,ou=people,dc=example,dc=com
+userPassword: otherPassword
+registered: TRUE
+extraProfile: dupblocked
+uid: dupblocked-r001
+
+# same password in two entries, neither passes both extra filters:
+# one is registered but blocked, the other is not blocked but unregistered
+dn: uid=dupmixed,ou=people,dc=example,dc=com
+userPassword: mixedPassword
+registered: TRUE
+userStatus: 2
+uid: dupmixed
+
+dn: uid=dupmixed-r001,ou=people,dc=example,dc=com
+userPassword: mixedPassword
+registered: FALSE
+extraProfile: dupmixed
+uid: dupmixed-r001
+
+# no uid and no idsC2Profile to take the user name from
+dn: cn=nouid,ou=people,dc=example,dc=com
+mail: nouid@example.org
+userPassword: nouidPassword
+registered: TRUE

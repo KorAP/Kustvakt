@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 // import com.novell.ldap.*; search() funktioniert nicht korrekt, ausgewechselt gegen unboundID's Bibliothek 20.04.17/FB
 //Using JAR from unboundID:
 import com.unboundid.ldap.sdk.LDAPException;
+import com.unboundid.ldap.sdk.SearchResult;
 
 import de.ids_mannheim.korap.config.Attributes;
 import de.ids_mannheim.korap.config.FullConfiguration;
@@ -444,10 +445,14 @@ public class KustvaktAuthenticationManager extends AuthenticationManager {
                     StatusCodes.LOGIN_FAILED);
 
         // LDAP Access:
+        // the user name of the authenticated entry, as the login may match
+        // further entries
+        String ldapUsername = null;
         try {
             // todo: unknown = ...
-            int ret = LdapAuth3.login(username, password,
-                    config.getLdapConfig());
+            LdapAuth3.LdapAuth3Result result = LdapAuth3.authenticate(username,
+                    password, config.getLdapConfig());
+            int ret = result.getErrorCode();
             if (DEBUG) {
                 jlog.debug(
                         "Debug: autenticationIdM: Ldap.login(%s) returns: %d.\n",
@@ -470,6 +475,22 @@ public class KustvaktAuthenticationManager extends AuthenticationManager {
                                 LdapAuth3.getErrMessage(ret), null),
                         StatusCodes.LOGIN_FAILED, username);
             }
+            SearchResult entries = result.getSearchResultValue();
+            if (entries != null && entries.getEntryCount() > 0) {
+                ldapUsername = LdapAuth3
+                        .getUsername(entries.getSearchEntries().get(0));
+            }
+            // the identity must come from the authenticated entry, not from
+            // the login, which may be the mail or profile of another entry
+            if (ldapUsername == null || ldapUsername.isEmpty()) {
+                jlog.error("LdapAuth3.authenticate(username='" + username
+                        + "'): no user name in the authenticated entry!");
+                throw new WrappedException(new KustvaktException(username,
+                        StatusCodes.LDAP_BASE_ERRCODE
+                                + LdapAuth3.LDAP_AUTH_RINTERR,
+                        LdapAuth3.getErrMessage(LdapAuth3.LDAP_AUTH_RINTERR),
+                        null), StatusCodes.LOGIN_FAILED, username);
+            }
         }
         catch (LDAPException e) {
 
@@ -490,7 +511,7 @@ public class KustvaktAuthenticationManager extends AuthenticationManager {
         // TODO: KorAPUser für solche mit einem bestehenden Account
         // DefaultUser sonst.
         User user = new KorAPUser();
-        user.setUsername(username);
+        user.setUsername(ldapUsername);
         /*
          * folgender Code funktioniert hier noch nicht, da die Headers noch
          * nicht ausgewertet worden sind - 23.05.17/FB Object o =
